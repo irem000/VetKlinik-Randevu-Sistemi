@@ -2,7 +2,7 @@
 
 * **1. Öğrenci:** B241210063 - Huriyenaz Sarıca
 * **2. Öğrenci:** B241210031 - İrem Sunar
-* **Ders Grubu:** 1.Ogretim B Grubu
+* **Ders Grubu:** 1.Ogretim B Grubu 
 * **GitHub Deposu:** https://github.com/irem000/VetKlinik-Randevu-Sistemi
 
 ## Proje Hakkında
