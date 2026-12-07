@@ -26,7 +26,7 @@ namespace VetKlinik.Models
         [Required]
         public int HizmetId { get; set; }
         public Hizmet? Hizmet { get; set; }
-
+        
         [Required]
         public DateTime BaslangicZamani { get; set; }
 
