@@ -1,7 +1,16 @@
+using ModelContextProtocol.Server;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+
+// MCP (Model Context Protocol) Sunucu Yapýlandýrmasý
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -25,5 +34,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP Sunucu Uç Noktasý
+app.MapMcp("/mcp");
 
 app.Run();
