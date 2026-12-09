@@ -1,0 +1,66 @@
+﻿@model VetKlinik.DTOs.EvcilHayvanListeDto
+@{
+    ViewData["Title"] = $"{Model.Ad} - Detay ve Aşı Takvimi";
+    var asilar = ViewBag.AsiTakvimi as List<VetKlinik.DTOs.AsiTakvimiDto> ?? new();
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>@Model.Ad — Sağlık ve Aşı Takvimi</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3"><strong>Tür / Irk:</strong> @Model.Tur / @Model.Irk</div>
+                <div class="col-md-3"><strong>Doğum Tarihi:</strong> @Model.DogumTarihi.ToString("dd.MM.yyyy")</div>
+                <div class="col-md-3"><strong>Kilo:</strong> @Model.Kilo kg</div>
+                <div class="col-md-3"><strong>Toplam Aşı:</strong> @asilar.Count</div>
+            </div>
+        </div>
+    </div>
+
+    <h4>Aşı Geçmişi ve Yaklaşan Dozlar</h4>
+    @if (asilar.Count == 0)
+    {
+        <div class="alert alert-light border">Bu evcil hayvana ait henüz bir aşı kaydı bulunmuyor.</div>
+    }
+    else
+    {
+        <table class="table table-bordered table-hover mt-2">
+            <thead class="table-light">
+                <tr>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz Tarihi</th>
+                    <th>Notlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var asi in asilar)
+                {
+                    <tr>
+                        <td>@asi.AsiAdi</td>
+                        <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (asi.SonrakiDozTarihi.HasValue)
+                            {
+                                @asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                                if (asi.YaklasiyorMu)
+                                {
+                                    <span class="badge bg-warning text-dark ms-2">Yaklaşıyor</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">Tek Doz</span>
+                            }
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(asi.Notlar) ? "-" : asi.Notlar)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
