@@ -1,19 +1,52 @@
-using Microsoft.EntityFrameworkCore; // Veritabaný iþlemlerini (DbContext, DbSet) kullanmamýzý saðlar.
-using VetKlinik.Models; // Klinik, Hizmet ve Veteriner model sýnýflarýna eriþmemizi saðlar.
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Models;
 
 namespace VetKlinik.Data
 {
-    // C# sýnýflarýmýz ile PostgreSQL veritabaný arasýndaki baðlantý katmanýdýr.
-    public class VetKlinikDbContext : DbContext
+    public class VetKlinikDbContext : IdentityDbContext<AppUser>
     {
-        // Program.cs'den gelen baðlantý ayarlarýný (secrets.json'daki þifre ve veritabaný adý) alýr.
         public VetKlinikDbContext(DbContextOptions<VetKlinikDbContext> options)
             : base(options)
         {
         }
 
-        public DbSet<Klinik> Klinikler { get; set; }       // PostgreSQL'de "Klinikler" tablosunu temsil eder.
-        public DbSet<Hizmet> Hizmetler { get; set; }       // PostgreSQL'de "Hizmetler" tablosunu temsil eder.
-        public DbSet<Veteriner> Veterinerler { get; set; } // PostgreSQL'de "Veterinerler" tablosunu temsil eder.
+        public DbSet<Klinik> Klinikler => Set<Klinik>();
+        public DbSet<Hizmet> Hizmetler => Set<Hizmet>();
+        public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
+        public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
+        public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
+        public DbSet<Randevu> Randevular => Set<Randevu>();
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<Hizmet>()
+                .Property(h => h.Ucret)
+                .HasPrecision(10, 2);
+
+            builder.Entity<Randevu>()
+                .Property(r => r.Ucret)
+                .HasPrecision(10, 2);
+
+            builder.Entity<Randevu>()
+                .HasOne(r => r.EvcilHayvan)
+                .WithMany(h => h.Randevular)
+                .HasForeignKey(r => r.EvcilHayvanId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Randevu>()
+                .HasOne(r => r.Veteriner)
+                .WithMany()
+                .HasForeignKey(r => r.VeterinerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Randevu>()
+                .HasOne(r => r.Hizmet)
+                .WithMany()
+                .HasForeignKey(r => r.HizmetId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 }

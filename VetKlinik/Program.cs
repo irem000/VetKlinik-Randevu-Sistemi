@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-// Entity Framework Core'un DbContext ve UseNpgsql gibi veritabaný özelliklerini kullanmayý saðlar.
-using VetKlinik.Data;
-// Kendi oluþturduðumuz VetKlinikDbContext sýnýfýna eriþim saðlar.
 using ModelContextProtocol.Server;
-// MCP (Model Context Protocol) sunucu yapýlandýrmasý için kullanýlýr.
+using VetKlinik.Data;
+using VetKlinik.Models;
+using VetKlinik.Services;
+using VetKlinik.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 // Uygulama servislerini ve ayarlarýný (appsettings.json, secrets.json vb.) hazýrlayan yapýlandýrýcýyý baþlatýr.
@@ -22,6 +23,29 @@ builder.Services.AddDbContext<VetKlinikDbContext>(options =>
     options.UseNpgsql(connectionString));
 // VetKlinikDbContext'i projeye kaydeder ve veritabaný motoru olarak PostgreSQL (Npgsql) kullanacaðýný belirler.
 
+// ASP.NET Core Identity (Kullanýcý ve Rol Yönetimi) Yapýlandýrmasý
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+{
+    options.Password.RequireDigit = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 6;
+})
+.AddEntityFrameworkStores<VetKlinikDbContext>()
+.AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
+
+// Ýþ Mantýðý (Service) Katmaný Kayýtlarý
+builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
+builder.Services.AddScoped<IAsiKaydiService, AsiKaydiService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
+
 // MCP (Model Context Protocol) Sunucu Yapýlandýrmasý
 builder.Services
     .AddMcpServer()
@@ -31,6 +55,10 @@ builder.Services
 
 var app = builder.Build();
 // Yapýlandýrýlan servislerle çalýþtýrýlabilir web uygulamasýný oluþturur.
+using (var scope = app.Services.CreateScope())
+{
+    await SeedData.InitializeAsync(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -48,6 +76,9 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 // Gelen URL isteklerinin hangi Controller ve Action'a gideceðini eþleþtirme aþamasýný baþlatýr.
+
+app.UseAuthentication();
+// Kullanýcýnýn oturum açýp açmadýðýný (kimliðini) doðrular.
 
 app.UseAuthorization();
 // Kullanýcýnýn o sayfaya veya kaynaða eriþim yetkisi olup olmadýðýný denetler.
