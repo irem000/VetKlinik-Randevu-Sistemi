@@ -21,15 +21,15 @@ namespace VetKlinik.Data
                 }
             }
 
-            // Örnek Kullanıcı Hesapları (Şifre: 123456)
             await KullaniciOlusturAsync(userManager, "admin@vetklinik.com", "Sistem Yöneticisi", "123456", "Admin");
             await KullaniciOlusturAsync(userManager, "veteriner@vetklinik.com", "Dr. Ahmet Yılmaz", "123456", "Veteriner");
+            await KullaniciOlusturAsync(userManager, "zeynep@vetklinik.com", "Dr. Zeynep Kaya", "123456", "Veteriner");
             await KullaniciOlusturAsync(userManager, "sahip@vetklinik.com", "İrem Sunar", "123456", "HayvanSahibi");
 
-            // Örnek Klinik
-            if (!await context.Klinikler.AnyAsync())
+            var klinik = await context.Klinikler.FirstOrDefaultAsync();
+            if (klinik == null)
             {
-                var klinik = new Klinik
+                klinik = new Klinik
                 {
                     Ad = "VetKlinik Merkez Şube",
                     Adres = "Serdivan / Sakarya",
@@ -39,8 +39,10 @@ namespace VetKlinik.Data
                 };
                 context.Klinikler.Add(klinik);
                 await context.SaveChangesAsync();
+            }
 
-                // Örnek Veteriner Hekim
+            if (!await context.Veterinerler.AnyAsync(v => v.AdSoyad == "Dr. Ahmet Yılmaz"))
+            {
                 context.Veterinerler.Add(new Veteriner
                 {
                     AdSoyad = "Dr. Ahmet Yılmaz",
@@ -50,7 +52,17 @@ namespace VetKlinik.Data
                 });
             }
 
-            // Örnek Hizmetler
+            if (!await context.Veterinerler.AnyAsync(v => v.AdSoyad == "Dr. Zeynep Kaya"))
+            {
+                context.Veterinerler.Add(new Veteriner
+                {
+                    AdSoyad = "Dr. Zeynep Kaya",
+                    Uzmanlik = "Cerrahi ve Diş Sağlığı",
+                    Telefon = "0555 000 00 02",
+                    KlinikId = klinik.Id
+                });
+            }
+
             if (!await context.Hizmetler.AnyAsync())
             {
                 context.Hizmetler.AddRange(
@@ -66,6 +78,13 @@ namespace VetKlinik.Data
                         Ad = "Karma Aşı Uygulaması",
                         Aciklama = "Yıllık koruyucu karma aşı ve aşı karnesi kaydı",
                         Ucret = 350m,
+                        SureDakika = 20
+                    },
+                    new Hizmet
+                    {
+                        Ad = "İç-Dış Parazit Uygulaması",
+                        Aciklama = "Koruyucu iç ve dış parazit tedavisi",
+                        Ucret = 300m,
                         SureDakika = 20
                     }
                 );

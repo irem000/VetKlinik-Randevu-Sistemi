@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using VetKlinik.Data;
 using VetKlinik.DTOs;
 using VetKlinik.Services.Interfaces;
 
@@ -12,19 +14,29 @@ namespace VetKlinik.Controllers
         private readonly IRandevuService _randevuService;
         private readonly IEvcilHayvanService _evcilHayvanService;
         private readonly IAsiKaydiService _asiKaydiService;
+        private readonly VetKlinikDbContext _context;
 
         public RandevuController(
             IRandevuService randevuService,
             IEvcilHayvanService evcilHayvanService,
-            IAsiKaydiService asiKaydiService)
+            IAsiKaydiService asiKaydiService,
+            VetKlinikDbContext context)
         {
             _randevuService = randevuService;
             _evcilHayvanService = evcilHayvanService;
             _asiKaydiService = asiKaydiService;
+            _context = context;
         }
 
         private string AktifKullaniciId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+        private async Task FormVerileriniYukleAsync()
+        {
+            ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
+            ViewBag.Hizmetler = await _context.Hizmetler.OrderBy(h => h.Ad).ToListAsync();
+            ViewBag.Veterinerler = await _context.Veterinerler.OrderBy(v => v.AdSoyad).ToListAsync();
+        }
 
         // Hayvan sahibi kendi randevularını, veteriner hekim ise kendisine atanan randevuları görür
         public async Task<IActionResult> Index()
@@ -50,7 +62,13 @@ namespace VetKlinik.Controllers
         [HttpGet]
         public async Task<IActionResult> Olustur()
         {
-            ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
+            if (User.IsInRole("Veteriner"))
+            {
+                TempData["Hata"] = "Veteriner hekim hesapları randevu oluşturamaz; hasta randevularını bu panelden yönetebilirsiniz.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            await FormVerileriniYukleAsync();
 
             return View(new RandevuOlusturDto
             {
@@ -62,9 +80,15 @@ namespace VetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Olustur(RandevuOlusturDto dto)
         {
+            if (User.IsInRole("Veteriner"))
+            {
+                TempData["Hata"] = "Veteriner hekim hesapları randevu oluşturamaz.";
+                return RedirectToAction(nameof(Index));
+            }
+
             if (!ModelState.IsValid)
             {
-                ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
+                await FormVerileriniYukleAsync();
                 return View(dto);
             }
 
@@ -73,7 +97,7 @@ namespace VetKlinik.Controllers
             if (hayvan == null)
             {
                 ModelState.AddModelError(string.Empty, "Seçilen evcil hayvan bulunamadı veya size ait değil.");
-                ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
+                await FormVerileriniYukleAsync();
                 return View(dto);
             }
 
@@ -81,11 +105,21 @@ namespace VetKlinik.Controllers
             if (!sonuc.Basarili)
             {
                 ModelState.AddModelError(string.Empty, sonuc.Mesaj);
-                ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
+                await FormVerileriniYukleAsync();
                 return View(dto);
             }
 
             TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Hayvan sahibi işi çıktığında kendi randevusunu iptal edip silebilir
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Sil(int id)
+        {
+            var sonuc = await _randevuService.RandevuSilAsync(id, AktifKullaniciId);
+            TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
             return RedirectToAction(nameof(Index));
         }
 

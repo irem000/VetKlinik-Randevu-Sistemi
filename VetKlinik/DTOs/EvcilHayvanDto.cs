@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace VetKlinik.DTOs
 {
@@ -23,6 +24,8 @@ namespace VetKlinik.DTOs
         public double Kilo { get; set; }
 
         public string? FotografUrl { get; set; }
+
+        public IFormFile? FotografDosyasi { get; set; }
     }
 
     public class EvcilHayvanListeDto

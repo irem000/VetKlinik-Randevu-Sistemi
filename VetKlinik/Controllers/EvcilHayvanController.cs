@@ -11,17 +11,47 @@ namespace VetKlinik.Controllers
     {
         private readonly IEvcilHayvanService _evcilHayvanService;
         private readonly IAsiKaydiService _asiKaydiService;
+        private readonly IWebHostEnvironment _env;
+
+        private static readonly string[] IzinliUzantilar = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+        private const long MaksimumDosyaBoyutu = 5 * 1024 * 1024; // 5 MB
 
         public EvcilHayvanController(
             IEvcilHayvanService evcilHayvanService,
-            IAsiKaydiService asiKaydiService)
+            IAsiKaydiService asiKaydiService,
+            IWebHostEnvironment env)
         {
             _evcilHayvanService = evcilHayvanService;
             _asiKaydiService = asiKaydiService;
+            _env = env;
         }
 
         private string AktifKullaniciId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+        private async Task<(bool Basarili, string? Url, string? Hata)> FotografYukleAsync(IFormFile? dosya)
+        {
+            if (dosya == null || dosya.Length == 0)
+                return (true, null, null);
+
+            if (dosya.Length > MaksimumDosyaBoyutu)
+                return (false, null, "Fotoğraf boyutu en fazla 5 MB olabilir.");
+
+            var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
+            if (!IzinliUzantilar.Contains(uzanti))
+                return (false, null, "Yalnızca JPG, PNG, WEBP veya GIF formatında görsel yükleyebilirsiniz.");
+
+            var klasorYolu = Path.Combine(_env.WebRootPath, "uploads", "hayvanlar");
+            Directory.CreateDirectory(klasorYolu);
+
+            var dosyaAdi = $"{Guid.NewGuid():N}{uzanti}";
+            var tamYol = Path.Combine(klasorYolu, dosyaAdi);
+
+            await using var stream = new FileStream(tamYol, FileMode.Create);
+            await dosya.CopyToAsync(stream);
+
+            return (true, $"/uploads/hayvanlar/{dosyaAdi}", null);
+        }
 
         // Kullanıcının kendi evcil hayvanlarını listeler
         public async Task<IActionResult> Index()
@@ -60,6 +90,18 @@ namespace VetKlinik.Controllers
         {
             if (!ModelState.IsValid)
                 return View(dto);
+
+            var yukleme = await FotografYukleAsync(dto.FotografDosyasi);
+            if (!yukleme.Basarili)
+            {
+                ModelState.AddModelError(nameof(dto.FotografDosyasi), yukleme.Hata!);
+                return View(dto);
+            }
+
+            if (yukleme.Url != null)
+            {
+                dto.FotografUrl = yukleme.Url;
+            }
 
             var sonuc = await _evcilHayvanService.EkleAsync(dto, AktifKullaniciId);
             if (!sonuc.Basarili)
@@ -101,6 +143,19 @@ namespace VetKlinik.Controllers
             {
                 ViewBag.HayvanId = id;
                 return View(dto);
+            }
+
+            var yukleme = await FotografYukleAsync(dto.FotografDosyasi);
+            if (!yukleme.Basarili)
+            {
+                ModelState.AddModelError(nameof(dto.FotografDosyasi), yukleme.Hata!);
+                ViewBag.HayvanId = id;
+                return View(dto);
+            }
+
+            if (yukleme.Url != null)
+            {
+                dto.FotografUrl = yukleme.Url;
             }
 
             var sonuc = await _evcilHayvanService.GuncelleAsync(id, dto, AktifKullaniciId);

@@ -229,7 +229,10 @@ namespace VetKlinik.Services
 
         public async Task<IslemSonucuDto> MuayeneTamamlaAsync(int randevuId, string muayeneNotu, string veterinerUserId)
         {
-            var randevu = await _context.Randevular.FirstOrDefaultAsync(r => r.Id == randevuId);
+            var randevu = await _context.Randevular
+                .Include(r => r.Hizmet)
+                .FirstOrDefaultAsync(r => r.Id == randevuId);
+
             if (randevu == null)
             {
                 return IslemSonucuDto.Hata("Randevu kaydı bulunamadı.");
@@ -243,8 +246,54 @@ namespace VetKlinik.Services
             randevu.MuayeneNotu = muayeneNotu.Trim();
             randevu.Durum = RandevuDurumu.Tamamlandi;
 
+            // Tamamlanan hizmet bir aşı uygulamasıysa Aşı Takvimi tablosuna da otomatik kayıt ekle
+            if (randevu.Hizmet != null &&
+                randevu.Hizmet.Ad.Contains("Aşı", StringComparison.OrdinalIgnoreCase))
+            {
+                var yapildigiTarih = DateOnly.FromDateTime(randevu.BaslangicZamani.ToLocalTime());
+                var notMetni = string.IsNullOrWhiteSpace(muayeneNotu)
+                    ? "Randevu muayenesi sırasında otomatik işlendi."
+                    : muayeneNotu.Trim();
+
+                if (notMetni.Length > 250)
+                {
+                    notMetni = notMetni[..250];
+                }
+
+                _context.AsiKayitlari.Add(new AsiKaydi
+                {
+                    EvcilHayvanId = randevu.EvcilHayvanId,
+                    AsiAdi = randevu.Hizmet.Ad,
+                    YapildigiTarih = yapildigiTarih,
+                    SonrakiDozTarihi = yapildigiTarih.AddYears(1),
+                    Notlar = notMetni
+                });
+            }
+
             await _context.SaveChangesAsync();
             return IslemSonucuDto.Tamam("Muayene tamamlandı ve not kaydedildi.", randevu.Id);
+        }
+        public async Task<IslemSonucuDto> RandevuSilAsync(int randevuId, string sahipId)
+        {
+            var randevu = await (from r in _context.Randevular
+                                 join h in _context.EvcilHayvanlar on r.EvcilHayvanId equals h.Id
+                                 where r.Id == randevuId && h.SahipId == sahipId
+                                 select r).FirstOrDefaultAsync();
+
+            if (randevu == null)
+            {
+                return IslemSonucuDto.Hata("Randevu bulunamadı veya bu işlem için yetkiniz yok.");
+            }
+
+            if (randevu.Durum == RandevuDurumu.Tamamlandi)
+            {
+                return IslemSonucuDto.Hata("Tamamlanmış muayene randevuları silinemez.");
+            }
+
+            _context.Randevular.Remove(randevu);
+            await _context.SaveChangesAsync();
+
+            return IslemSonucuDto.Tamam("Randevunuz iptal edildi ve silindi.");
         }
     }
 }

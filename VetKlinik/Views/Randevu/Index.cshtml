@@ -40,10 +40,7 @@
                         <th>Ücret</th>
                         <th>Durum</th>
                         <th>Muayene Notu</th>
-                        @if (veterinerMi)
-                        {
-                            <th>İşlemler</th>
-                        }
+                        <th>İşlemler</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -77,9 +74,9 @@
                             </td>
                             <td>@(string.IsNullOrWhiteSpace(item.MuayeneNotu) ? "-" : item.MuayeneNotu)</td>
 
-                            @if (veterinerMi)
-                            {
-                                <td>
+                            <td>
+                                @if (veterinerMi)
+                                {
                                     @if (item.Durum == RandevuDurumu.Bekliyor)
                                     {
                                         <div class="d-flex gap-1">
@@ -108,8 +105,22 @@
                                     {
                                         <span class="text-muted small">İşlem tamamlandı</span>
                                     }
-                                </td>
-                            }
+                                }
+                                else
+                                {
+                                    @if (item.Durum != RandevuDurumu.Tamamlandi)
+                                    {
+                                        <form asp-action="Sil" asp-route-id="@item.Id" method="post"
+                                              onsubmit="return confirm('Bu randevuyu iptal edip silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Randevuyu Sil</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

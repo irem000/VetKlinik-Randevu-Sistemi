@@ -2,9 +2,11 @@
 @{
     ViewData["Title"] = "Yeni Randevu Oluştur";
     var hayvanlar = ViewBag.Hayvanlar as List<VetKlinik.DTOs.EvcilHayvanListeDto> ?? new();
+    var hizmetler = ViewBag.Hizmetler as List<VetKlinik.Models.Hizmet> ?? new();
+    var veterinerler = ViewBag.Veterinerler as List<VetKlinik.Models.Veteriner> ?? new();
 }
 
-<div class="container mt-4" style="max-width: 700px;">
+<div class="container mt-4" style="max-width: 720px;">
     <h2>Yeni Randevu Oluştur</h2>
     <hr />
 
@@ -34,8 +36,14 @@
 
             <div class="row">
                 <div class="col-md-5 mb-3">
-                    <label asp-for="HizmetId" class="form-label">Hizmet ID</label>
-                    <input asp-for="HizmetId" id="hizmetIdInput" type="number" min="1" class="form-control" placeholder="Örn: 1" />
+                    <label asp-for="HizmetId" class="form-label">Hizmet Türü</label>
+                    <select asp-for="HizmetId" id="hizmetIdInput" class="form-select">
+                        <option value="">-- Hizmet Seçiniz --</option>
+                        @foreach (var hz in hizmetler)
+                        {
+                            <option value="@hz.Id">@hz.Ad (@hz.SureDakika dk - @hz.Ucret.ToString("C2"))</option>
+                        }
+                    </select>
                     <span asp-validation-for="HizmetId" class="text-danger"></span>
                 </div>
                 <div class="col-md-4 mb-3">
@@ -54,8 +62,14 @@
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label asp-for="VeterinerId" class="form-label">Veteriner Hekim ID</label>
-                    <input asp-for="VeterinerId" id="veterinerIdInput" type="number" min="1" class="form-control" />
+                    <label asp-for="VeterinerId" class="form-label">Veteriner Hekim</label>
+                    <select asp-for="VeterinerId" id="veterinerIdInput" class="form-select">
+                        <option value="">-- Veteriner Hekim Seçiniz --</option>
+                        @foreach (var v in veterinerler)
+                        {
+                            <option value="@v.Id">@v.AdSoyad (@v.Uzmanlik)</option>
+                        }
+                    </select>
                     <span asp-validation-for="VeterinerId" class="text-danger"></span>
                 </div>
                 <div class="col-md-6 mb-3">
@@ -76,13 +90,13 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        document.getElementById("saatGetirBtn")?.addEventListener("click", async () => {
+        async function saatleriGetir() {
             const hizmetId = document.getElementById("hizmetIdInput").value;
             const tarih = document.getElementById("tarihSecici").value;
             const alan = document.getElementById("uygunSaatlerAlani");
 
             if (!hizmetId || !tarih) {
-                alan.innerHTML = '<div class="alert alert-warning">Lütfen Hizmet ID ve Tarih seçiniz.</div>';
+                alan.innerHTML = '<div class="alert alert-warning">Lütfen Hizmet Türü ve Tarih seçiniz.</div>';
                 return;
             }
 
@@ -99,18 +113,26 @@
 
                 let html = '<div class="card card-body bg-light">';
                 data.forEach(vet => {
-                    html += `<div class="mb-2"><strong>${vet.veterinerAdi}</strong> (${vet.uzmanlikAlani})<div class="mt-1 d-flex flex-wrap gap-1">`;
-                    vet.musaitSaatler.forEach(saat => {
-                        html += `<button type="button" class="btn btn-sm btn-outline-success slot-btn"
-                                    data-vet="${vet.veterinerId}" data-saat="${saat}">${saat}</button>`;
-                    });
-                    html += '</div></div>';
+                    html += `<div class="mb-2"><strong>${vet.veterinerAdi}</strong> <span class="text-muted">(${vet.uzmanlikAlani})</span>`;
+                    if (!vet.musaitSaatler || vet.musaitSaatler.length === 0) {
+                        html += '<div class="small text-danger mt-1">Bu tarihte boş saat bulunmuyor.</div>';
+                    } else {
+                        html += '<div class="mt-1 d-flex flex-wrap gap-1">';
+                        vet.musaitSaatler.forEach(saat => {
+                            html += `<button type="button" class="btn btn-sm btn-outline-success slot-btn"
+                                        data-vet="${vet.veterinerId}" data-saat="${saat}">${saat}</button>`;
+                        });
+                        html += '</div>';
+                    }
+                    html += '</div>';
                 });
                 html += '</div>';
                 alan.innerHTML = html;
 
                 document.querySelectorAll(".slot-btn").forEach(btn => {
                     btn.addEventListener("click", () => {
+                        document.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("active"));
+                        btn.classList.add("active");
                         document.getElementById("veterinerIdInput").value = btn.dataset.vet;
                         document.getElementById("baslangicZamaniInput").value = `${tarih}T${btn.dataset.saat}`;
                     });
@@ -118,6 +140,14 @@
             } catch {
                 alan.innerHTML = '<div class="alert alert-danger">Saatler getirilirken bir hata oluştu.</div>';
             }
+        }
+
+        document.getElementById("saatGetirBtn")?.addEventListener("click", saatleriGetir);
+        document.getElementById("hizmetIdInput")?.addEventListener("change", () => {
+            if (document.getElementById("hizmetIdInput").value) saatleriGetir();
+        });
+        document.getElementById("tarihSecici")?.addEventListener("change", () => {
+            if (document.getElementById("hizmetIdInput").value) saatleriGetir();
         });
     </script>
 }

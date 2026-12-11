@@ -33,8 +33,26 @@
                     <div class="card h-100 shadow-sm">
                         @if (!string.IsNullOrWhiteSpace(hayvan.FotografUrl))
                         {
-                            <img src="@hayvan.FotografUrl" class="card-img-top" alt="@hayvan.Ad" style="height: 200px; object-fit: cover;" />
+                            <img src="@hayvan.FotografUrl"
+                                 class="card-img-top"
+                                 alt="@hayvan.Ad"
+                                 style="height: 200px; object-fit: cover;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');" />
+                            <div class="d-none bg-light d-flex flex-column align-items-center justify-content-center text-muted border-bottom"
+                                 style="height: 200px;">
+                                <span style="font-size: 2.5rem;">🐾</span>
+                                <small class="mt-1">Fotoğraf yüklenemedi</small>
+                            </div>
                         }
+                        else
+                        {
+                            <div class="bg-light d-flex flex-column align-items-center justify-content-center text-muted border-bottom"
+                                 style="height: 200px;">
+                                <span style="font-size: 2.5rem;">🐾</span>
+                                <small class="mt-1">@hayvan.Tur</small>
+                            </div>
+                        }
+
                         <div class="card-body">
                             <h5 class="card-title">@hayvan.Ad</h5>
                             <p class="card-text text-muted mb-1">@hayvan.Tur - @hayvan.Irk</p>

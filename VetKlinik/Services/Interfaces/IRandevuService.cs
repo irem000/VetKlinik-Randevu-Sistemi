@@ -10,5 +10,6 @@ namespace VetKlinik.Services.Interfaces
         Task<List<RandevuListeDto>> VeterinerRandevulariniGetirAsync(string veterinerUserId);
         Task<IslemSonucuDto> DurumGuncelleAsync(int randevuId, bool onayla, string istekYapanUserId, bool adminMi = false);
         Task<IslemSonucuDto> MuayeneTamamlaAsync(int randevuId, string muayeneNotu, string veterinerUserId);
+        Task<IslemSonucuDto> RandevuSilAsync(int randevuId, string sahipId);
     }
 }

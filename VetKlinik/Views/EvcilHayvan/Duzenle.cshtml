@@ -7,7 +7,7 @@
     <h2>Evcil Hayvan Bilgilerini Düzenle</h2>
     <hr />
 
-    <form asp-action="Duzenle" asp-route-id="@ViewBag.HayvanId" method="post">
+    <form asp-action="Duzenle" asp-route-id="@ViewBag.HayvanId" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
         <div class="mb-3">
@@ -43,7 +43,13 @@
         </div>
 
         <div class="mb-3">
-            <label asp-for="FotografUrl" class="form-label">Fotoğraf URL (İsteğe Bağlı)</label>
+            <label asp-for="FotografDosyasi" class="form-label">Yeni Fotoğraf Seç (Galeriden / Bilgisayardan)</label>
+            <input asp-for="FotografDosyasi" type="file" accept="image/*" class="form-control" />
+            <span asp-validation-for="FotografDosyasi" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="FotografUrl" class="form-label">veya Fotoğraf URL</label>
             <input asp-for="FotografUrl" class="form-control" />
             <span asp-validation-for="FotografUrl" class="text-danger"></span>
         </div>
