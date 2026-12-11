@@ -15,7 +15,7 @@ Bu proje, **ASP.NET Core MVC (.NET 10 LTS)** ve **PostgreSQL** kullanılarak gel
 
 ## Kullanılan Teknolojiler
 
-* **Backend & Web:** ASP.NET Core MVC (.NET 10 LTS), C#
+* **Backend & Web:** ASP.NET Core MVC (.NET 10 LTS), C# 
 * **Veritabanı & ORM:** PostgreSQL, Entity Framework Core (Code First, Migration) & LINQ
 * **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (Admin, Veteriner, Hayvan Sahibi rolleri)
 * **Yapay Zekâ Entegrasyonu:** `ModelContextProtocol.AspNetCore` (HTTP Transport MCP Sunucusu)
