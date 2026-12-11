@@ -1,0 +1,51 @@
+﻿@model VetKlinik.Models.Klinik
+
+@{
+    ViewData["Title"] = "Yeni Klinik Ekle";
+}
+
+<h2>Yeni Klinik Ekle</h2>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Ad" class="form-label">Klinik Adı</label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Adres" class="form-label">Adres</label>
+        <input asp-for="Adres" class="form-control" />
+        <span asp-validation-for="Adres" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Telefon" class="form-label">Telefon</label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AcilisSaati" class="form-label">Açılış Saati</label>
+        <input asp-for="AcilisSaati" type="time" step="60" class="form-control" />
+        <span asp-validation-for="AcilisSaati" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="KapanisSaati" class="form-label">Kapanış Saati</label>
+        <input asp-for="KapanisSaati" type="time" step="60" class="form-control" />
+        <span asp-validation-for="KapanisSaati" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

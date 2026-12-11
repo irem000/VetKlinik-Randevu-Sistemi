@@ -1,21 +1,54 @@
-using Microsoft.AspNetCore.Mvc;
-// Controller ve IActionResult sýnýflarýný kullanmak için eklenir.
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-// Kullanýcý kimlik bilgilerini (Claim) oluþturmak için eklenir.
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using VetKlinik.Models;
 
 namespace VetKlinik.Controllers
 {
-    // /Account adresine gelen istekleri karþýlayan denetleyici sýnýfýdýr.
     public class AccountController : Controller
     {
+        private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
+
+        public AccountController(
+            UserManager<AppUser> userManager,
+            SignInManager<AppUser> signInManager)
         {
+            _userManager = userManager;
+            _signInManager = signInManager;
+        }
+
+        [HttpGet]
+        public IActionResult Login(string? returnUrl = null)
         {
+            ViewData["ReturnUrl"] = returnUrl;
+            return View();
+        }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
+        {
+            ViewData["ReturnUrl"] = returnUrl;
 
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
 
+            var result = await _signInManager.PasswordSignInAsync(
+                model.Email,
+                model.Password,
+                model.RememberMe,
+                lockoutOnFailure: false);
+
+            if (result.Succeeded)
             {
                 if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
                     return Redirect(returnUrl);
+                }
 
                 return RedirectToAction("Index", "Home");
             }
@@ -24,13 +57,43 @@ namespace VetKlinik.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public IActionResult Register(string? returnUrl = null)
+        {
+            ViewData["ReturnUrl"] = returnUrl;
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl = null)
+        {
+            ViewData["ReturnUrl"] = returnUrl;
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var user = new AppUser
+            {
+                UserName = model.Email,
+                Email = model.Email,
+                FullName = model.FullName
+            };
+
             var result = await _userManager.CreateAsync(user, model.Password);
             if (result.Succeeded)
             {
                 await _userManager.AddToRoleAsync(user, "HayvanSahibi");
                 await _signInManager.SignInAsync(user, isPersistent: false);
+
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return Redirect(returnUrl);
+                }
+
                 return RedirectToAction("Index", "Home");
-            // Dönüþ adresi yoksa ana sayfaya yönlendirir.
             }
 
             foreach (var error in result.Errors)
@@ -50,7 +113,10 @@ namespace VetKlinik.Controllers
         }
 
         [HttpGet]
-        public IActionResult AccessDenied() => Content("Bu sayfaya eriþim yetkiniz bulunmamaktadýr.");
+        public IActionResult AccessDenied()
+        {
+            return Content("Bu sayfaya eriþim yetkiniz bulunmamaktadýr.");
+        }
     }
 
     public class LoginViewModel
