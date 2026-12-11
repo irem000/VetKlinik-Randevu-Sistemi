@@ -14,6 +14,15 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddHttpContextAccessor();
 // Servisler içinden o anki HTTP isteðine ve kullanýcý oturum bilgilerine eriþim saðlar.
+builder.Services.AddAuthentication("Cookies")
+    .AddCookie("Cookies", options =>
+    {
+        // Giriþ yapýlmamýþ kullanýcýlarýn yönlendirileceði sayfa yoludur.
+        options.LoginPath = "/Account/Login";
+        // Yetkisiz eriþimlerde yönlendirilecek sayfa yoludur.
+        options.AccessDeniedPath = "/Account/AccessDenied";
+    });
+// Çerez tabanlý kimlik doðrulama þemasýný kaydeder; korumalý sayfalara girildiðinde hatasýz yönlendirme saðlar.
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 // secrets.json veya appsettings.json içindeki "DefaultConnection" (PostgreSQL baðlantý adresi, veritabaný ve þifre) bilgisini okur.
