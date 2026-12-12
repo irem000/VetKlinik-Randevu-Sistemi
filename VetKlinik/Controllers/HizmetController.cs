@@ -14,18 +14,69 @@ namespace VetKlinik.Controllers
             _context = context;
         }
 
+        private bool IsClinicStaff()
+        {
+            if (User?.Identity?.IsAuthenticated != true)
+                return false;
+
+            var email = User.Identity.Name ?? string.Empty;
+            return email.Contains("@vetklinik", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private async Task EnsureDefaultServicesAsync()
+        {
+            if (await _context.Hizmetler.AnyAsync())
+                return;
+
+            var varsayilanHizmetler = new List<Hizmet>
+            {
+                new() { Ad = "Genel Klinik Muayene", Aciklama = "Detaylı fiziksel muayene, ateş, nabız ve genel sağlık değerlendirmesi.", Ucret = 950m, SureDakika = 30 },
+                new() { Ad = "Acil Müdahale ve Stabilizasyon", Aciklama = "Travma, zehirlenme veya ani rahatsızlıklarda acil ilk müdahale ve destek.", Ucret = 2200m, SureDakika = 45 },
+                new() { Ad = "Karma Aşı Uygulaması", Aciklama = "Temel viral hastalıklara karşı koruyucu aşı uygulaması ve muayene.", Ucret = 1150m, SureDakika = 20 },
+                new() { Ad = "Kuduz Aşısı", Aciklama = "Yasal ve koruyucu kuduz aşısı uygulaması ve kayıt işlemi.", Ucret = 900m, SureDakika = 15 },
+                new() { Ad = "Lösemi (FeLV) Aşısı", Aciklama = "Kediler için feline lösemi virüsüne karşı koruyucu aşı.", Ucret = 1250m, SureDakika = 20 },
+                new() { Ad = "İç ve Dış Parazit Uygulaması", Aciklama = "Kene, pire ve bağırsak parazitlerine karşı koruyucu uygulama.", Ucret = 850m, SureDakika = 15 },
+                new() { Ad = "Mikroçip Uygulaması ve Kayıt", Aciklama = "ISO standartlarında mikroçip takılması ve veri tabanı kaydı.", Ucret = 1400m, SureDakika = 20 },
+                new() { Ad = "Kedi Kısırlaştırma (Ovariohisterektomi / Orşiektomi)", Aciklama = "Anestezi altında steril cerrahi kısırlaştırma ve taburcu kontrolü.", Ucret = 5500m, SureDakika = 75 },
+                new() { Ad = "Köpek Kısırlaştırma", Aciklama = "Anestezi altında cerrahi kısırlaştırma operasyonu ve ağrı yönetimi.", Ucret = 7500m, SureDakika = 90 },
+                new() { Ad = "Diş Taşı Temizliği ve Polisaj", Aciklama = "Ultrasonik cihazla tartar temizliği, diş eti kontrolü ve polisaj.", Ucret = 3800m, SureDakika = 60 },
+                new() { Ad = "Dijital Röntgen Çekimi", Aciklama = "Kemik, eklem, göğüs veya karın bölgesi için radyografik görüntüleme.", Ucret = 1300m, SureDakika = 20 },
+                new() { Ad = "Ultrasonografi", Aciklama = "İç organların ve gebelik durumunun ultrason ile detaylı incelenmesi.", Ucret = 1600m, SureDakika = 30 },
+                new() { Ad = "Tam Kan Sayımı (Hemogram)", Aciklama = "Kırmızı/beyaz kan hücreleri ve trombosit değerlerinin laboratuvar analizi.", Ucret = 1100m, SureDakika = 25 },
+                new() { Ad = "Biyokimya Kan Paneli", Aciklama = "Karaciğer, böbrek ve metabolik fonksiyonların kan testi ile değerlendirilmesi.", Ucret = 1850m, SureDakika = 30 },
+                new() { Ad = "İdrar ve Dışkı Tahlili", Aciklama = "Parazit yumurtası, enfeksiyon ve metabolik bulguların mikroskobik analizi.", Ucret = 800m, SureDakika = 25 },
+                new() { Ad = "Yara Bakımı ve Pansuman", Aciklama = "Açık yara temizliği, dikiş/pansuman değişimi ve enfeksiyon kontrolü.", Ucret = 950m, SureDakika = 25 },
+                new() { Ad = "Serum / Sıvı Tedavisi", Aciklama = "Dehidrasyon veya tedavi desteği için damar içi/deri altı sıvı uygulaması.", Ucret = 1200m, SureDakika = 45 },
+                new() { Ad = "Kulak Temizliği ve Tedavisi", Aciklama = "Kulak kanalı muayenesi, temizliği ve otit/akar bakımı.", Ucret = 750m, SureDakika = 20 },
+                new() { Ad = "Tırnak Kesimi ve Pati Bakımı", Aciklama = "Tırnak kısaltma, törpüleme ve pati tabanı koruyucu bakım.", Ucret = 500m, SureDakika = 15 },
+                new() { Ad = "Medikal Tüy Bakımı (Tıraş / Tarama)", Aciklama = "Keçeleşmiş tüylerin açılması veya hijyen amaçlı tıraş uygulaması.", Ucret = 1350m, SureDakika = 45 },
+                new() { Ad = "Yurt Dışı Seyahat Sağlık Karnesi ve Kontrol", Aciklama = "Pasaport kontrolü, klinik muayene ve çıkış sağlık belgesi düzenleme.", Ucret = 1750m, SureDakika = 30 },
+                new() { Ad = "Beslenme ve Kilo Kontrol Danışmanlığı", Aciklama = "Yaş, tür ve sağlık durumuna göre günlük mama ve porsiyon planı.", Ucret = 700m, SureDakika = 25 }
+            };
+
+            _context.Hizmetler.AddRange(varsayilanHizmetler);
+            await _context.SaveChangesAsync();
+        }
+
         // GET: Hizmet
         public async Task<IActionResult> Index()
         {
+            await EnsureDefaultServicesAsync();
+
             var hizmetler = await _context.Hizmetler
                 .OrderBy(h => h.Ad)
                 .ToListAsync();
+
+            ViewBag.IsClinicStaff = IsClinicStaff();
             return View(hizmetler);
         }
 
         // GET: Hizmet/Create
         public IActionResult Create()
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             return View();
         }
 
@@ -34,6 +85,9 @@ namespace VetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Hizmet hizmet)
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             if (ModelState.IsValid)
             {
                 _context.Add(hizmet);
@@ -46,6 +100,9 @@ namespace VetKlinik.Controllers
         // GET: Hizmet/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             if (id == null) return NotFound();
 
             var hizmet = await _context.Hizmetler.FindAsync(id);
@@ -59,6 +116,9 @@ namespace VetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Hizmet hizmet)
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             if (id != hizmet.Id) return NotFound();
 
             if (ModelState.IsValid)
@@ -82,6 +142,9 @@ namespace VetKlinik.Controllers
         // GET: Hizmet/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             if (id == null) return NotFound();
 
             var hizmet = await _context.Hizmetler
@@ -96,6 +159,9 @@ namespace VetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
             var hizmet = await _context.Hizmetler.FindAsync(id);
             if (hizmet != null)
             {
