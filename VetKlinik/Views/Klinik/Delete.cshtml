@@ -1,0 +1,30 @@
+﻿@model VetKlinik.Models.Klinik
+
+@{
+    ViewData["Title"] = "Klinik Sil";
+}
+
+<h2>Klinik Sil</h2>
+<h4>Bu kliniği silmek istediğinize emin misiniz?</h4>
+<hr />
+
+<dl class="row">
+    <dt class="col-sm-3">Klinik Adı</dt>
+    <dd class="col-sm-9">@Model.Ad</dd>
+
+    <dt class="col-sm-3">Adres</dt>
+    <dd class="col-sm-9">@Model.Adres</dd>
+
+    <dt class="col-sm-3">Telefon</dt>
+    <dd class="col-sm-9">@Model.Telefon</dd>
+
+    <dt class="col-sm-3">Çalışma Saatleri</dt>
+    <dd class="col-sm-9">@Model.AcilisSaati.ToString("HH:mm") - @Model.KapanisSaati.ToString("HH:mm")</dd>
+</dl>
+
+<form asp-action="Delete" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form>
