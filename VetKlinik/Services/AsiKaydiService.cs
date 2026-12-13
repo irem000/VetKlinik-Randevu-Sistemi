@@ -6,8 +6,8 @@ using VetKlinik.Services.Interfaces;
 
 namespace VetKlinik.Services
 {
-    public class AsiKaydiService : IAsiKaydiService
-    {
+    public class AsiKaydiService : IAsiKaydiService 
+    { 
         private readonly VetKlinikDbContext _context;
 
         public AsiKaydiService(VetKlinikDbContext context)
@@ -35,7 +35,7 @@ namespace VetKlinik.Services
                 .Where(a => a.EvcilHayvanId == hayvan.Id)
                 .OrderByDescending(a => a.YapildigiTarih)
                 .Select(a => new AsiTakvimiDto
-                {
+                { 
                     Id = a.Id,
                     EvcilHayvanAdi = hayvan.Ad,
                     AsiAdi = a.AsiAdi,
@@ -82,7 +82,7 @@ namespace VetKlinik.Services
             var kayit = new AsiKaydi
             {
                 EvcilHayvanId = dto.EvcilHayvanId,
-                AsiAdi = dto.AsiAdi.Trim(),
+                AsiAdi = dto.AsiAdi.Trim(), 
                 YapildigiTarih = dto.YapildigiTarih,
                 SonrakiDozTarihi = dto.SonrakiDozTarihi,
                 Notlar = string.IsNullOrWhiteSpace(dto.Notlar) ? null : dto.Notlar.Trim()
