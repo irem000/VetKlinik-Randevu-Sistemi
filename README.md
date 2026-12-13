@@ -14,7 +14,7 @@ Bu proje, **ASP.NET Core MVC (.NET 10 LTS)** ve **PostgreSQL** kullanılarak gel
 ---
 
 ## Kullanılan Teknolojiler
-
+ 
 * **Backend & Web:** ASP.NET Core MVC (.NET 10 LTS), C# 
 * **Veritabanı & ORM:** PostgreSQL, Entity Framework Core (Code First, Migration) & LINQ
 * **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (Admin, Veteriner, Hayvan Sahibi rolleri)
@@ -24,7 +24,7 @@ Bu proje, **ASP.NET Core MVC (.NET 10 LTS)** ve **PostgreSQL** kullanılarak gel
 
 ---
 
-## Mimari Yapı ve Katmanlar
+## Mimari Yapı ve Katmanlar 
 
 Proje, **MVC arayüzleri**, **REST API** ve **MCP sunucusunun** aynı iş kurallarını paylaşması amacıyla ortak servis ve DTO katmanları üzerine inşa edilmiştir:
 
@@ -68,7 +68,7 @@ erDiagram
         TimeOnly AcilisSaati
         TimeOnly KapanisSaati
     }
-
+ 
     Hizmet {
         int Id PK
         int KlinikId FK
