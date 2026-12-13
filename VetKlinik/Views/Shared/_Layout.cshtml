@@ -80,9 +80,119 @@
             &copy; 2026 - VetKlinik - <a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
         </div>
     </footer>
+
+    <!-- Sağ Alt Köşe Asistan Butonu ve Sohbet Kutusu -->
+    <!-- Sağ Alt Köşe Asistan Butonu ve Sohbet Kutusu -->
+    <button id="aiAssistantToggle" type="button"
+            class="btn btn-primary rounded-circle shadow-lg position-fixed end-0 m-4"
+            style="width: 58px; height: 58px; bottom: 0; z-index: 1050;"
+            title="Klinik Asistanı">
+        AI
+    </button>
+
+    <div id="aiAssistantPanel" class="card shadow-lg position-fixed end-0 d-none"
+         style="width: 360px; max-width: calc(100vw - 2rem); bottom: 92px; right: 24px; z-index: 1060;">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <strong>VetKlinik Asistan</strong>
+            <button id="aiAssistantClose" type="button" class="btn-close btn-close-white" aria-label="Kapat"></button>
+        </div>
+        <div id="aiMessages" class="card-body overflow-auto" style="height: 280px;">
+            <div class="p-2 mb-2 rounded bg-light border small">
+                Merhaba! Kedin/köpeğin, aşılar, hizmetler, doktor müsaitliği veya klinik yol tarifi hakkında buradan sorabilirsin.
+            </div>
+        </div>
+        <div class="card-footer p-2">
+            <form id="aiChatForm" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input id="aiQuestionInput" type="text" class="form-control form-control-sm"
+                       placeholder="Örn: Dr. Ahmet'te boşluk var mı?" autocomplete="off" />
+                <button type="submit" class="btn btn-sm btn-primary">Gönder</button>
+            </form>
+        </div>
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById("aiAssistantToggle");
+            const closeBtn = document.getElementById("aiAssistantClose");
+            const panel = document.getElementById("aiAssistantPanel");
+            const form = document.getElementById("aiChatForm");
+            const input = document.getElementById("aiQuestionInput");
+            const messages = document.getElementById("aiMessages");
+
+            toggleBtn?.addEventListener("click", () => {
+                panel.classList.toggle("d-none");
+                if (!panel.classList.contains("d-none")) {
+                    input?.focus();
+                }
+            });
+
+            closeBtn?.addEventListener("click", () => {
+                panel.classList.add("d-none");
+            });
+
+            function appendBubble(text, isUser, linkUrl, linkMetni) {
+                const div = document.createElement("div");
+                div.className = isUser
+                    ? "p-2 mb-2 rounded bg-primary text-white small ms-4"
+                    : "p-2 mb-2 rounded bg-light border small me-4";
+
+                const p = document.createElement("div");
+                p.textContent = text;
+                div.appendChild(p);
+
+                if (!isUser && linkUrl) {
+                    const a = document.createElement("a");
+                    a.href = linkUrl;
+                    a.target = "_blank";
+                    a.rel = "noopener noreferrer";
+                    a.className = "btn btn-sm btn-success mt-2 d-inline-block";
+                    a.textContent = linkMetni || "Haritada Aç";
+                    div.appendChild(a);
+                }
+
+                messages.appendChild(div);
+                messages.scrollTop = messages.scrollHeight;
+            }
+
+            form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const text = (input.value || "").trim();
+                if (!text) return;
+
+                appendBubble(text, true);
+                input.value = "";
+
+                const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+
+                try {
+                    const response = await fetch("/Asistan/Sor", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": token
+                        },
+                        body: JSON.stringify({ mesaj: text })
+                    });
+
+                    if (!response.ok) {
+                        appendBubble("Asistan servisine şu an ulaşılamıyor (kod: " + response.status + ").", false);
+                        return;
+                    }
+
+                    const data = await response.json();
+                    appendBubble(data.cevap || "Yanıt alınamadı.", false, data.linkUrl, data.linkMetni);
+                } catch {
+                    appendBubble("Bağlantı sırasında bir hata oluştu.", false);
+                }
+            });
+        })();
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
