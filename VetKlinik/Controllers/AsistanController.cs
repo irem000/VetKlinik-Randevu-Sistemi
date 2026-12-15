@@ -59,9 +59,8 @@ namespace VetKlinik.Controllers
             var mesaj = (istek?.Mesaj ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(mesaj))
             {
-                return Json(new { cevap = "Lütfen bir soru yazın." });
+                return Json(new { cevap = "Lütfen bir soru yazın veya klinik adını girin." });
             }
-
             var kucuk = mesaj.ToLowerInvariant();
             bool girisYapildi = User?.Identity?.IsAuthenticated == true;
             bool isStaff = IsClinicStaff();
