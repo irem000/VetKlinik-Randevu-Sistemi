@@ -18,15 +18,12 @@
                         Hekim Randevu Paneli
                     </a>
                 }
-                else
-                {
-                    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-primary btn-lg">
-                        Evcil Hayvanlarım
-                    </a>
-                    <a asp-controller="Randevu" asp-action="Olustur" class="btn btn-outline-primary btn-lg">
-                        Hemen Randevu Al
-                    </a>
-                }
+                <a asp-controller="EvcilHayvan" asp-action="Index" class="btn @(veterinerMi ? "btn-outline-primary" : "btn-primary") btn-lg">
+                    Evcil Hayvanlarım
+                </a>
+                <a asp-controller="Randevu" asp-action="Olustur" class="btn btn-outline-primary btn-lg">
+                    Hemen Randevu Al
+                </a>
             </div>
         </div>
     </div>

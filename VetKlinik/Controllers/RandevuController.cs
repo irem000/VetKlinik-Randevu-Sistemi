@@ -31,23 +31,50 @@ namespace VetKlinik.Controllers
         private string AktifKullaniciId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
+        private async Task<int?> AktifVeterinerKayitIdGetirAsync()
+        {
+            if (!User.IsInRole("Veteriner")) return null;
+
+            var kullanici = await _context.Users.FirstOrDefaultAsync(u => u.Id == AktifKullaniciId);
+            if (kullanici == null || string.IsNullOrWhiteSpace(kullanici.FullName)) return null;
+
+            var vet = await _context.Veterinerler
+                .FirstOrDefaultAsync(v => v.AdSoyad.ToLower() == kullanici.FullName.Trim().ToLower());
+
+            return vet?.Id;
+        }
+
         private async Task FormVerileriniYukleAsync()
         {
             ViewBag.Hayvanlar = await _evcilHayvanService.KullanicininHayvanlariniGetirAsync(AktifKullaniciId);
             ViewBag.Hizmetler = await _context.Hizmetler.OrderBy(h => h.Ad).ToListAsync();
-            ViewBag.Veterinerler = await _context.Veterinerler.OrderBy(v => v.AdSoyad).ToListAsync();
+
+            var tumVeterinerler = await _context.Veterinerler.OrderBy(v => v.AdSoyad).ToListAsync();
+            var kendiVetId = await AktifVeterinerKayitIdGetirAsync();
+
+            // Veteriner hekim kendi hayvanı için mümkünse başka bir hekimden randevu alsın
+            if (kendiVetId.HasValue && tumVeterinerler.Count > 1)
+            {
+                tumVeterinerler = tumVeterinerler.Where(v => v.Id != kendiVetId.Value).ToList();
+            }
+
+            ViewBag.Veterinerler = tumVeterinerler;
         }
 
-        // Hayvan sahibi kendi randevularını, veteriner hekim ise kendisine atanan randevuları görür
+        // Hayvan sahibi kendi randevularını; veteriner hekim hem gelen randevuları hem kendi hayvanlarının randevularını görür
         public async Task<IActionResult> Index()
         {
             bool veterinerMi = User.IsInRole("Veteriner");
             ViewBag.VeterinerMi = veterinerMi;
 
-            var randevular = veterinerMi
-                ? await _randevuService.VeterinerRandevulariniGetirAsync(AktifKullaniciId)
-                : await _randevuService.KullaniciRandevulariniGetirAsync(AktifKullaniciId);
+            if (veterinerMi)
+            {
+                var gelenRandevular = await _randevuService.VeterinerRandevulariniGetirAsync(AktifKullaniciId);
+                ViewBag.KendiRandevularim = await _randevuService.KullaniciRandevulariniGetirAsync(AktifKullaniciId);
+                return View(gelenRandevular);
+            }
 
+            var randevular = await _randevuService.KullaniciRandevulariniGetirAsync(AktifKullaniciId);
             return View(randevular);
         }
 
@@ -56,18 +83,19 @@ namespace VetKlinik.Controllers
         public async Task<IActionResult> UygunSaatler(int hizmetId, DateOnly tarih)
         {
             var saatler = await _randevuService.UygunSaatleriGetirAsync(hizmetId, tarih);
+            var kendiVetId = await AktifVeterinerKayitIdGetirAsync();
+
+            if (kendiVetId.HasValue && saatler.Count > 1)
+            {
+                saatler = saatler.Where(s => s.VeterinerId != kendiVetId.Value).ToList();
+            }
+
             return Json(saatler);
         }
 
         [HttpGet]
         public async Task<IActionResult> Olustur()
         {
-            if (User.IsInRole("Veteriner"))
-            {
-                TempData["Hata"] = "Veteriner hekim hesapları randevu oluşturamaz; hasta randevularını bu panelden yönetebilirsiniz.";
-                return RedirectToAction(nameof(Index));
-            }
-
             await FormVerileriniYukleAsync();
 
             return View(new RandevuOlusturDto
@@ -80,12 +108,6 @@ namespace VetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Olustur(RandevuOlusturDto dto)
         {
-            if (User.IsInRole("Veteriner"))
-            {
-                TempData["Hata"] = "Veteriner hekim hesapları randevu oluşturamaz.";
-                return RedirectToAction(nameof(Index));
-            }
-
             if (!ModelState.IsValid)
             {
                 await FormVerileriniYukleAsync();
@@ -113,7 +135,7 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Hayvan sahibi işi çıktığında kendi randevusunu iptal edip silebilir
+        // Kullanıcı (hayvan sahibi veya kendi hayvanı için randevu alan veteriner) randevusunu silebilir
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Sil(int id)

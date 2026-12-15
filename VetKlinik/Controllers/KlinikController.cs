@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
@@ -17,14 +16,8 @@ namespace VetKlinik.Controllers
 
         private bool IsClinicStaff()
         {
-            if (User?.Identity?.IsAuthenticated != true)
-                return false;
-
-            var email = User.FindFirstValue(ClaimTypes.Email)
-                        ?? User.Identity.Name
-                        ?? string.Empty;
-
-            return email.Contains("@vetklinik", StringComparison.OrdinalIgnoreCase);
+            return User?.Identity?.IsAuthenticated == true &&
+                   (User.IsInRole("Veteriner") || User.IsInRole("Admin"));
         }
 
         // GET: /Klinik
@@ -96,7 +89,7 @@ namespace VetKlinik.Controllers
             return View(klinik);
         }
 
-        // GET: /Klinik/Delete/5 (Varsa onay sayfasýný açar, yetkisizleri engeller)
+        // GET: /Klinik/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (!IsClinicStaff())

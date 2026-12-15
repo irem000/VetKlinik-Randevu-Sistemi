@@ -17,11 +17,8 @@ namespace VetKlinik.Controllers
 
         private bool IsClinicStaff()
         {
-            if (User?.Identity?.IsAuthenticated != true)
-                return false;
-
-            var email = User.Identity.Name ?? string.Empty;
-            return email.Contains("@vetklinik", StringComparison.OrdinalIgnoreCase);
+            return User?.Identity?.IsAuthenticated == true &&
+                   (User.IsInRole("Veteriner") || User.IsInRole("Admin"));
         }
 
         private async Task LoadKliniklerSelectListAsync(int? selectedId = null)
