@@ -274,4 +274,4 @@ namespace VetKlinik.Controllers
             });
         }
     }
-}
+}// Rol bazli erisim ve yanit akisi notu
