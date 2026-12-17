@@ -3,7 +3,7 @@ using VetKlinik.Data;
 using VetKlinik.DTOs;
 using VetKlinik.Models;
 using VetKlinik.Services.Interfaces;
-
+ 
 namespace VetKlinik.Services
 {
     public class EvcilHayvanService : IEvcilHayvanService
@@ -19,12 +19,12 @@ namespace VetKlinik.Services
         {
             return await _context.EvcilHayvanlar
                 .Where(h => h.SahipId == sahipId)
-                .OrderBy(h => h.Ad)
+                .OrderBy(h => h.Ad) 
                 .Select(h => new EvcilHayvanListeDto
                 {
                     Id = h.Id,
                     Ad = h.Ad,
-                    Tur = h.Tur,
+                    Tur = h.Tur, 
                     Irk = h.Irk,
                     DogumTarihi = h.DogumTarihi,
                     Kilo = h.Kilo,
