@@ -2,6 +2,45 @@
     ViewData["Title"] = "Ana Sayfa";
     bool veterinerMi = User.IsInRole("Veteriner");
 }
+<div id="vetSlider" class="carousel slide shadow rounded overflow-hidden mb-4" data-bs-ride="carousel">
+    <div class="carousel-indicators">
+        <button type="button" data-bs-target="#vetSlider" data-bs-slide-to="0" class="active"></button>
+        <button type="button" data-bs-target="#vetSlider" data-bs-slide-to="1"></button>
+        <button type="button" data-bs-target="#vetSlider" data-bs-slide-to="2"></button>
+    </div>
+
+    <div class="carousel-inner">
+        <div class="carousel-item active">
+            <img src="~/images/vetklinik-banner.jpeg" class="d-block w-100" style="height: 460px; object-fit: cover;" alt="VetKlinik Tanıtım">
+            <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
+                <h3>VetKlinik'e Hoş Geldiniz</h3>
+                <p>Evcil dostlarınız için modern muayene, aşı takibi ve online randevu sistemi.</p>
+            </div>
+        </div>
+        <div class="carousel-item">
+            <img src="~/images/slider-1.jpeg" class="d-block w-100" style="height: 460px; object-fit: cover;" alt="Mutlu dostlarımız">
+            <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
+                <h3>Sevgi ve Özenle Sağlık Hizmeti</h3>
+                <p>Kedi ve köpeklerinizin rutin kontrollerini kolayca planlayın.</p>
+            </div>
+        </div>
+        <div class="carousel-item">
+            <img src="~/images/slider-2.jpeg" class="d-block w-100" style="height: 460px; object-fit: cover;" alt="Veteriner muayenesi">
+            <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
+                <h3>Uzman Veteriner Hekimler</h3>
+                <p>Müsait saatleri görüntüleyin ve birkaç tıkla randevunuzu oluşturun.</p>
+            </div>
+        </div>
+    </div>
+
+    <button class="carousel-control-prev" type="button" data-bs-target="#vetSlider" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#vetSlider" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
+
 
 <div class="container py-4">
     <div class="p-5 mb-4 bg-light rounded-3 border shadow-sm">

@@ -2,6 +2,36 @@
 @{
     ViewData["Title"] = "Giriş Yap";
 }
+<style>
+    .login-bg-wrapper {
+        min-height: calc(100vh - 140px);
+        background: linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25)), url('/images/login-bg.jpeg') center/cover no-repeat;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        border-radius: 12px;
+    }
+
+    .login-card {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        border-radius: 16px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        padding: 2.25rem;
+        width: 100%;
+        max-width: 440px;
+    }
+</style>
+
+<div class="login-bg-wrapper">
+    <div class="login-card">
+        <h3 class="text-center mb-4">VetKlinik Giriş</h3>
+        <!-- Mevcut giriş formunu (<form>...</form>) buraya taşı -->
+    </div>
+</div>
+
+
 
 <div class="container mt-4" style="max-width: 460px;">
     <div class="card shadow-sm">
