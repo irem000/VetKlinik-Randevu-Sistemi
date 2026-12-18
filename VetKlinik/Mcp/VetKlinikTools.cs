@@ -1,6 +1,7 @@
 ﻿using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using VetKlinik.DTOs;
 using VetKlinik.Services.Interfaces;
@@ -17,7 +18,8 @@ namespace VetKlinik.Mcp
 
         private static readonly JsonSerializerOptions _jsonOptions = new()
         {
-            WriteIndented = true
+            WriteIndented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
         public VetKlinikTools(
@@ -38,64 +40,67 @@ namespace VetKlinik.Mcp
         }
 
         [McpServerTool]
-        [Description("Belirli bir hizmet ve tarih (YYYY-AA-GG) icin musait olan veteriner hekimleri ve bos randevu saatlerini listeler.")]
+        [Description("Belirli bir hizmet ve tarih (YYYY-AA-GG) için müsait olan veteriner hekimleri ve boş randevu saatlerini listeler.")]
         public async Task<string> uygun_saatler(
-            [Description("Hizmet ID numarasi")] int hizmetId,
-            [Description("Tarih (Orn: 2026-12-15)")] string tarih)
+            [Description("Hizmet ID numarası")] int hizmetId,
+            [Description("Tarih (Örn: 2026-12-21)")] string tarih)
         {
             if (string.IsNullOrWhiteSpace(AktifKullaniciIdGetir()))
-                return "Yetkisiz erisim: Lutfen gecerli bir kullanici tokeni ile baglanin.";
+                return "Yetkisiz erişim: Lütfen oturum açarak veya geçerli bir kullanıcı kimliğiyle bağlanın.";
 
             if (!DateOnly.TryParse(tarih, out var secilenTarih))
-                return "Gecersiz tarih formati. Lutfen YYYY-AA-GG (orn: 2026-12-15) formatinda giriniz.";
+                return "Geçersiz tarih formatı. Lütfen YYYY-AA-GG (örn: 2026-12-21) formatında giriniz.";
+
+            if (secilenTarih < DateOnly.FromDateTime(DateTime.Today))
+                return "Geçmiş bir tarih için uygun saat sorgulanamaz.";
 
             var sonuc = await _randevuService.UygunSaatleriGetirAsync(hizmetId, secilenTarih);
 
             if (sonuc.Count == 0)
-                return $"{secilenTarih:dd.MM.yyyy} tarihinde bu hizmet icin musait hekim veya bos saat bulunamadi.";
+                return $"{secilenTarih:dd.MM.yyyy} tarihinde bu hizmet için müsait hekim veya boş saat bulunamadı.";
 
             return JsonSerializer.Serialize(sonuc, _jsonOptions);
         }
 
         [McpServerTool]
-        [Description("Giris yapmis hayvan sahibinin belirtilen evcil hayvanina ait gecmis ve yaklasan asi takvimini getirir.")]
+        [Description("Giriş yapmış hayvan sahibinin belirtilen evcil hayvanına ait geçmiş ve yaklaşan aşı takvimini getirir.")]
         public async Task<string> asi_takvimi(
-            [Description("Evcil hayvanin adi (Orn: Pamuk)")] string hayvanAdi)
+            [Description("Evcil hayvanın adı (Örn: Pamuk)")] string hayvanAdi)
         {
             var kullaniciId = AktifKullaniciIdGetir();
             if (string.IsNullOrWhiteSpace(kullaniciId))
-                return "Yetkisiz erisim: Lutfen gecerli bir kullanici tokeni ile baglanin.";
+                return "Yetkisiz erişim: Lütfen oturum açarak veya geçerli bir kullanıcı kimliğiyle bağlanın.";
 
             if (string.IsNullOrWhiteSpace(hayvanAdi))
-                return "Lutfen asi takvimini sorgulamak istediginiz evcil hayvanin adini belirtin.";
+                return "Lütfen aşı takvimini sorgulamak istediğiniz evcil hayvanın adını belirtin.";
 
             var asilar = await _asiKaydiService.HayvanAdiIleAsiTakvimiGetirAsync(hayvanAdi.Trim(), kullaniciId);
 
             if (asilar.Count == 0)
-                return $"Size ait '{hayvanAdi}' isimli evcil hayvan veya bu hayvana ait asi kaydi bulunamadi.";
+                return $"Size ait '{hayvanAdi}' isimli evcil hayvan veya bu hayvana ait aşı kaydı bulunamadı.";
 
             return JsonSerializer.Serialize(asilar, _jsonOptions);
         }
 
         [McpServerTool]
-        [Description("Giris yapmis hayvan sahibinin evcil hayvani icin 'Bekliyor' durumunda yeni randevu olusturur; cakisma varsa nedenini aciklar.")]
+        [Description("Giriş yapmış hayvan sahibinin evcil hayvanı için 'Bekliyor' durumunda yeni randevu oluşturur; çakışma veya çalışma saati uyumsuzluğu varsa nedenini açıklar.")]
         public async Task<string> randevu_olustur(
-            [Description("Evcil hayvan ID numarasi")] int evcilHayvanId,
-            [Description("Hizmet ID numarasi")] int hizmetId,
-            [Description("Veteriner hekim ID numarasi")] int veterinerId,
-            [Description("Randevu baslangic tarih ve saati (Orn: 2026-12-15T14:00:00)")] string tarihSaat)
+            [Description("Evcil hayvan ID numarası")] int evcilHayvanId,
+            [Description("Hizmet ID numarası")] int hizmetId,
+            [Description("Veteriner hekim ID numarası")] int veterinerId,
+            [Description("Randevu başlangıç tarih ve saati (Örn: 2026-12-21T14:00:00)")] string tarihSaat)
         {
             var kullaniciId = AktifKullaniciIdGetir();
             if (string.IsNullOrWhiteSpace(kullaniciId))
-                return "Yetkisiz erisim: Lutfen gecerli bir kullanici tokeni ile baglanin.";
+                return "Yetkisiz erişim: Lütfen oturum açarak veya geçerli bir kullanıcı kimliğiyle bağlanın.";
 
             if (!DateTime.TryParse(tarihSaat, out var baslangic))
-                return "Gecersiz tarih/saat formati. Lutfen YYYY-AA-GGTHH:mm:ss (orn: 2026-12-15T14:00:00) formatinda giriniz.";
+                return "Geçersiz tarih/saat formatı. Lütfen YYYY-AA-GGTHH:mm:ss (örn: 2026-12-21T14:00:00) formatında giriniz.";
 
-            // Guvenlik (IDOR) kontrolu: Kullanici yalnizca kendi evcil hayvani adina randevu acabilir
+            // Güvenlik (IDOR) kontrolü: Kullanıcı yalnızca kendi evcil hayvanı adına randevu açabilir
             var hayvan = await _evcilHayvanService.DetayGetirAsync(evcilHayvanId, kullaniciId);
             if (hayvan == null)
-                return "Islem reddedildi: Secilen evcil hayvan bulunamadi veya bu hayvan size ait degil.";
+                return "İşlem reddedildi: Seçilen evcil hayvan bulunamadı veya bu hayvan size ait değil.";
 
             var dto = new RandevuOlusturDto
             {

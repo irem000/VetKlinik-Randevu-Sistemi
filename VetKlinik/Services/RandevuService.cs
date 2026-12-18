@@ -24,9 +24,15 @@ namespace VetKlinik.Services
                 return new List<UygunSaatDto>();
             }
 
+            var gun = tarih.DayOfWeek;
+
             var veterinerler = await _context.Veterinerler
                 .Include(v => v.Klinik)
                 .OrderBy(v => v.AdSoyad)
+                .ToListAsync();
+
+            var musaitlikler = await _context.VeterinerMusaitlikleri
+                .Where(m => m.Gun == gun && m.AktifMi)
                 .ToListAsync();
 
             var gunBaslangicUtc = DateTime.SpecifyKind(tarih.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
@@ -34,16 +40,23 @@ namespace VetKlinik.Services
 
             var gununRandevulari = await _context.Randevular
                 .Where(r => r.Durum != RandevuDurumu.Reddedildi
-                            && r.BaslangicZamani >= gunBaslangicUtc
-                            && r.BaslangicZamani < gunBitisUtc)
+                            && r.BaslangicZamani < gunBitisUtc
+                            && r.BitisZamani > gunBaslangicUtc)
                 .ToListAsync();
 
             var sonuc = new List<UygunSaatDto>();
 
             foreach (var vet in veterinerler)
             {
-                var acilis = vet.Klinik?.AcilisSaati ?? new TimeOnly(9, 0);
-                var kapanis = vet.Klinik?.KapanisSaati ?? new TimeOnly(18, 0);
+                var vetMusaitlikleri = musaitlikler
+                    .Where(m => m.VeterinerId == vet.Id)
+                    .OrderBy(m => m.BaslangicSaati)
+                    .ToList();
+
+                if (vetMusaitlikleri.Count == 0)
+                {
+                    continue;
+                }
 
                 var vetAraliklari = gununRandevulari
                     .Where(r => r.VeterinerId == vet.Id)
@@ -52,20 +65,27 @@ namespace VetKlinik.Services
                         r.BitisZamani.ToLocalTime()))
                     .ToList();
 
-                var musaitSaatler = RandevuCakismaHelper.MusaitSaatleriHesapla(
-                    tarih,
-                    acilis,
-                    kapanis,
-                    hizmet.SureDakika,
-                    vetAraliklari);
+                var musaitSaatler = vetMusaitlikleri
+                    .SelectMany(aralik => RandevuCakismaHelper.MusaitSaatleriHesapla(
+                        tarih,
+                        aralik.BaslangicSaati,
+                        aralik.BitisSaati,
+                        hizmet.SureDakika,
+                        vetAraliklari))
+                    .Distinct()
+                    .OrderBy(s => s)
+                    .ToList();
 
-                sonuc.Add(new UygunSaatDto
+                if (musaitSaatler.Count > 0)
                 {
-                    VeterinerId = vet.Id,
-                    VeterinerAdi = vet.AdSoyad,
-                    UzmanlikAlani = vet.Uzmanlik,
-                    MusaitSaatler = musaitSaatler
-                });
+                    sonuc.Add(new UygunSaatDto
+                    {
+                        VeterinerId = vet.Id,
+                        VeterinerAdi = vet.AdSoyad,
+                        UzmanlikAlani = vet.Uzmanlik,
+                        MusaitSaatler = musaitSaatler
+                    });
+                }
             }
 
             return sonuc;
@@ -96,7 +116,9 @@ namespace VetKlinik.Services
                 return IslemSonucuDto.Hata("Seçilen veteriner hekim bulunamadı.");
             }
 
-            var baslangicLocal = DateTime.SpecifyKind(dto.BaslangicZamani, DateTimeKind.Local);
+            var baslangicLocal = dto.BaslangicZamani.Kind == DateTimeKind.Utc
+                ? dto.BaslangicZamani.ToLocalTime()
+                : DateTime.SpecifyKind(dto.BaslangicZamani, DateTimeKind.Local);
             var bitisLocal = baslangicLocal.AddMinutes(hizmet.SureDakika);
 
             if (baslangicLocal <= DateTime.Now)
@@ -104,23 +126,41 @@ namespace VetKlinik.Services
                 return IslemSonucuDto.Hata("Geçmiş bir tarih veya saat için randevu oluşturulamaz.");
             }
 
-            var acilis = veteriner.Klinik?.AcilisSaati ?? new TimeOnly(9, 0);
-            var kapanis = veteriner.Klinik?.KapanisSaati ?? new TimeOnly(18, 0);
+            var tarih = DateOnly.FromDateTime(baslangicLocal);
+            var gun = tarih.DayOfWeek;
+            var basSaat = TimeOnly.FromDateTime(baslangicLocal);
+            var bitSaat = TimeOnly.FromDateTime(bitisLocal);
 
-            if (!RandevuCakismaHelper.CalismaSaatleriIcindeMi(baslangicLocal, bitisLocal, acilis, kapanis))
+            // Hekimin o günkü müsaitlik aralıklarını kontrol et
+            var gununAraliklari = await _context.VeterinerMusaitlikleri
+                .Where(m => m.VeterinerId == veteriner.Id && m.Gun == gun && m.AktifMi)
+                .OrderBy(m => m.BaslangicSaati)
+                .ToListAsync();
+
+            if (gununAraliklari.Count == 0)
             {
-                return IslemSonucuDto.Hata($"Seçilen saat kliniğin çalışma saatleri ({acilis:HH:mm} - {kapanis:HH:mm}) dışındadır.");
+                return IslemSonucuDto.Hata($"{veteriner.AdSoyad} seçilen günde çalışmamaktadır.");
             }
 
-            var tarih = DateOnly.FromDateTime(baslangicLocal);
+            bool musaitlikIcindeMi = bitisLocal.Date == baslangicLocal.Date &&
+                gununAraliklari.Any(m => basSaat >= m.BaslangicSaati && bitSaat <= m.BitisSaati);
+
+            if (!musaitlikIcindeMi)
+            {
+                var aralikMetni = string.Join(", ",
+                    gununAraliklari.Select(a => $"{a.BaslangicSaati:HH:mm}-{a.BitisSaati:HH:mm}"));
+                return IslemSonucuDto.Hata(
+                    $"{veteriner.AdSoyad} bu günde yalnızca {aralikMetni} saatleri arasında müsait (hizmet süresi: {hizmet.SureDakika} dk).");
+            }
+
             var gunBaslangicUtc = DateTime.SpecifyKind(tarih.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
             var gunBitisUtc = DateTime.SpecifyKind(tarih.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
 
             var mevcutRandevular = await _context.Randevular
                 .Where(r => r.VeterinerId == veteriner.Id
                             && r.Durum != RandevuDurumu.Reddedildi
-                            && r.BaslangicZamani >= gunBaslangicUtc
-                            && r.BaslangicZamani < gunBitisUtc)
+                            && r.BaslangicZamani < gunBitisUtc
+                            && r.BitisZamani > gunBaslangicUtc)
                 .ToListAsync();
 
             var araliklar = mevcutRandevular
@@ -128,7 +168,16 @@ namespace VetKlinik.Services
 
             if (RandevuCakismaHelper.CakismaVarMi(baslangicLocal, bitisLocal, araliklar))
             {
-                return IslemSonucuDto.Hata("Seçilen veteriner hekimin bu saat aralığında başka bir randevusu bulunuyor.");
+                var cakisan = mevcutRandevular.FirstOrDefault(r =>
+                    baslangicLocal < r.BitisZamani.ToLocalTime() &&
+                    bitisLocal > r.BaslangicZamani.ToLocalTime());
+
+                var detay = cakisan != null
+                    ? $" ({cakisan.BaslangicZamani.ToLocalTime():HH:mm}-{cakisan.BitisZamani.ToLocalTime():HH:mm})"
+                    : string.Empty;
+
+                return IslemSonucuDto.Hata(
+                    $"Seçilen veteriner hekimin bu saat aralığında{detay} başka bir randevusu bulunuyor.");
             }
 
             var randevu = new Randevu
@@ -216,6 +265,19 @@ namespace VetKlinik.Services
                 return IslemSonucuDto.Hata("Randevu kaydı bulunamadı.");
             }
 
+            if (!adminMi)
+            {
+                var kullanici = await _context.Users.FirstOrDefaultAsync(u => u.Id == istekYapanUserId);
+                var veteriner = await _context.Veterinerler.FirstOrDefaultAsync(v => v.Id == randevu.VeterinerId);
+
+                if (kullanici == null || veteriner == null ||
+                    string.IsNullOrWhiteSpace(kullanici.FullName) ||
+                    !string.Equals(veteriner.AdSoyad.Trim(), kullanici.FullName.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return IslemSonucuDto.Hata("Bu randevuyu yalnızca ilgili veteriner hekim veya Admin güncelleyebilir.");
+                }
+            }
+
             if (randevu.Durum != RandevuDurumu.Bekliyor)
             {
                 return IslemSonucuDto.Hata("Yalnızca 'Bekliyor' durumundaki randevular onaylanabilir veya reddedilebilir.");
@@ -236,6 +298,17 @@ namespace VetKlinik.Services
             if (randevu == null)
             {
                 return IslemSonucuDto.Hata("Randevu kaydı bulunamadı.");
+            }
+
+            var kullanici = await _context.Users.FirstOrDefaultAsync(u => u.Id == veterinerUserId);
+            if (kullanici != null && !string.IsNullOrWhiteSpace(kullanici.FullName))
+            {
+                var vet = await _context.Veterinerler
+                    .FirstOrDefaultAsync(v => v.AdSoyad.ToLower() == kullanici.FullName.Trim().ToLower());
+                if (vet != null && randevu.VeterinerId != vet.Id)
+                {
+                    return IslemSonucuDto.Hata("Yalnızca kendi randevularınız için muayene notu girebilirsiniz.");
+                }
             }
 
             if (randevu.Durum == RandevuDurumu.Reddedildi)
@@ -273,6 +346,7 @@ namespace VetKlinik.Services
             await _context.SaveChangesAsync();
             return IslemSonucuDto.Tamam("Muayene tamamlandı ve not kaydedildi.", randevu.Id);
         }
+
         public async Task<IslemSonucuDto> RandevuSilAsync(int randevuId, string sahipId)
         {
             var randevu = await (from r in _context.Randevular

@@ -20,10 +20,7 @@
             <th>Uzmanlık</th>
             <th>Telefon</th>
             <th>Klinik</th>
-            @if (isClinicStaff)
-            {
-                <th style="width: 180px;">İşlemler</th>
-            }
+            <th style="width: @(isClinicStaff ? "240px" : "100px");">İşlemler</th>
         </tr>
     </thead>
     <tbody>
@@ -34,13 +31,14 @@
                 <td>@item.Uzmanlik</td>
                 <td>@item.Telefon</td>
                 <td>@(item.Klinik?.Ad ?? "-")</td>
-                @if (isClinicStaff)
-                {
-                    <td>
+                <td>
+                    <a asp-action="Musaitlikler" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white">Saatler</a>
+                    @if (isClinicStaff)
+                    {
                         <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Düzenle</a>
                         <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Sil</a>
-                    </td>
-                }
+                    }
+                </td>
             </tr>
         }
     </tbody>

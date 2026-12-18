@@ -435,6 +435,36 @@ namespace VetKlinik.Migrations
                     b.ToTable("Veterinerler");
                 });
 
+            modelBuilder.Entity("VetKlinik.Models.VeterinerMusaitlik", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly>("BaslangicSaati")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("BitisSaati")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("Gun")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VeterinerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VeterinerId");
+
+                    b.ToTable("VeterinerMusaitlikleri");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -544,6 +574,17 @@ namespace VetKlinik.Migrations
                         .IsRequired();
 
                     b.Navigation("Klinik");
+                });
+
+            modelBuilder.Entity("VetKlinik.Models.VeterinerMusaitlik", b =>
+                {
+                    b.HasOne("VetKlinik.Models.Veteriner", "Veteriner")
+                        .WithMany()
+                        .HasForeignKey("VeterinerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Veteriner");
                 });
 
             modelBuilder.Entity("VetKlinik.Models.EvcilHayvan", b =>

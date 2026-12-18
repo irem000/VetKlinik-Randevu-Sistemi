@@ -152,5 +152,84 @@ namespace VetKlinik.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        // GET: /Veteriner/Musaitlikler/5
+        public async Task<IActionResult> Musaitlikler(int id)
+        {
+            var vet = await _context.Veterinerler
+                .Include(v => v.Klinik)
+                .FirstOrDefaultAsync(v => v.Id == id);
+            if (vet == null) return NotFound();
+
+            var saatler = await _context.VeterinerMusaitlikleri
+                .Where(m => m.VeterinerId == id)
+                .OrderBy(m => m.Gun)
+                .ThenBy(m => m.BaslangicSaati)
+                .ToListAsync();
+
+            ViewBag.Veteriner = vet;
+            ViewBag.IsClinicStaff = IsClinicStaff();
+            return View(saatler);
+        }
+
+        // POST: /Veteriner/MusaitlikEkle
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MusaitlikEkle(int veterinerId, DayOfWeek gun, TimeOnly baslangicSaati, TimeOnly bitisSaati)
+        {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
+            if (bitisSaati <= baslangicSaati)
+            {
+                TempData["Hata"] = "Bitiş saati başlangıç saatinden sonra olmalıdır.";
+                return RedirectToAction(nameof(Musaitlikler), new { id = veterinerId });
+            }
+
+            bool cakisiyorMu = await _context.VeterinerMusaitlikleri.AnyAsync(m =>
+                m.VeterinerId == veterinerId &&
+                m.Gun == gun &&
+                m.AktifMi &&
+                baslangicSaati < m.BitisSaati &&
+                bitisSaati > m.BaslangicSaati);
+
+            if (cakisiyorMu)
+            {
+                TempData["Hata"] = "Bu gün için girilen saat aralığı mevcut müsaitlikle çakışıyor.";
+                return RedirectToAction(nameof(Musaitlikler), new { id = veterinerId });
+            }
+
+            _context.VeterinerMusaitlikleri.Add(new VeterinerMusaitlik
+            {
+                VeterinerId = veterinerId,
+                Gun = gun,
+                BaslangicSaati = baslangicSaati,
+                BitisSaati = bitisSaati,
+                AktifMi = true
+            });
+            await _context.SaveChangesAsync();
+
+            TempData["Basari"] = "Müsaitlik aralığı eklendi.";
+            return RedirectToAction(nameof(Musaitlikler), new { id = veterinerId });
+        }
+
+        // POST: /Veteriner/MusaitlikSil
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MusaitlikSil(int id, int veterinerId)
+        {
+            if (!IsClinicStaff())
+                return RedirectToAction(nameof(Index));
+
+            var kayit = await _context.VeterinerMusaitlikleri.FindAsync(id);
+            if (kayit != null)
+            {
+                _context.VeterinerMusaitlikleri.Remove(kayit);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Müsaitlik aralığı silindi.";
+            }
+
+            return RedirectToAction(nameof(Musaitlikler), new { id = veterinerId });
+        }
     }
 }

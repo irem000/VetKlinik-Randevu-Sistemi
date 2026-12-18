@@ -3,12 +3,27 @@
 @{
     ViewData["Title"] = "Randevularım";
     bool veterinerMi = ViewBag.VeterinerMi ?? false;
+    bool adminMi = ViewBag.AdminMi ?? false;
+    bool onayYetkisiVarMi = ViewBag.OnayYetkisiVarMi ?? veterinerMi;
     var kendiRandevularim = ViewBag.KendiRandevularim as List<VetKlinik.DTOs.RandevuListeDto> ?? new();
 }
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>@(veterinerMi ? "Hekim Randevu Paneli" : "Randevularım")</h2> 
+        <h2>
+            @if (adminMi && !veterinerMi)
+            {
+                @:Admin Randevu Yönetimi
+            }
+            else if (veterinerMi)
+            {
+                @:Hekim Randevu Paneli
+            }
+            else
+            {
+                @:Randevularım
+            }
+        </h2>
         <a asp-action="Olustur" class="btn btn-primary">+ Yeni Randevu Al</a>
     </div>
 
@@ -20,21 +35,40 @@
     {
         <div class="alert alert-danger">@TempData["Hata"]</div>
     }
- 
+
     @if (Model.Count == 0)
     {
         <div class="alert alert-info">
-            @(veterinerMi ? "Size atanmış hasta randevusu bulunmuyor." : "Görüntülenecek randevu kaydı bulunmuyor.")
+            @if (adminMi && !veterinerMi)
+            {
+                @:Sistemde henüz randevu kaydı bulunmuyor.
+            }
+            else if (veterinerMi)
+            {
+                @:Size atanmış hasta randevusu bulunmuyor.
+            }
+            else
+            {
+                @:Görüntülenecek randevu kaydı bulunmuyor.
+            }
         </div>
     }
     else
     {
-        <div class="table-responsive"> 
+        <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle">
                 <thead class="table-light">
                     <tr>
                         <th>Evcil Hayvan</th>
-                        <th>@(veterinerMi ? "Hayvan Sahibi" : "Veteriner Hekim")</th>
+                        @if (adminMi && !veterinerMi)
+                        {
+                            <th>Hayvan Sahibi</th>
+                            <th>Veteriner Hekim</th>
+                        }
+                        else
+                        {
+                            <th>@(veterinerMi ? "Hayvan Sahibi" : "Veteriner Hekim")</th>
+                        }
                         <th>Hizmet</th>
                         <th>Tarih ve Saat</th>
                         <th>Ücret</th>
@@ -48,7 +82,15 @@
                     {
                         <tr>
                             <td><strong>@item.EvcilHayvanAdi</strong></td>
-                            <td>@(veterinerMi ? item.SahipAdi : item.VeterinerAdi)</td> 
+                            @if (adminMi && !veterinerMi)
+                            {
+                                <td>@item.SahipAdi</td>
+                                <td>@item.VeterinerAdi</td>
+                            }
+                            else
+                            {
+                                <td>@(veterinerMi ? item.SahipAdi : item.VeterinerAdi)</td>
+                            }
                             <td>@item.HizmetAdi</td>
                             <td>
                                 @item.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") -
@@ -71,11 +113,11 @@
                                         <span class="badge bg-success">Tamamlandı</span>
                                         break;
                                 }
-                            </td> 
+                            </td>
                             <td>@(string.IsNullOrWhiteSpace(item.MuayeneNotu) ? "-" : item.MuayeneNotu)</td>
 
                             <td>
-                                @if (veterinerMi)
+                                @if (onayYetkisiVarMi)
                                 {
                                     @if (item.Durum == RandevuDurumu.Bekliyor)
                                     {
@@ -87,19 +129,26 @@
                                             </form>
                                             <form asp-action="DurumGuncelle" method="post">
                                                 <input type="hidden" name="id" value="@item.Id" />
-                                                <input type="hidden" name="onayla" value="false" /> 
+                                                <input type="hidden" name="onayla" value="false" />
                                                 <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
                                             </form>
                                         </div>
                                     }
                                     else if (item.Durum == RandevuDurumu.Onaylandi)
                                     {
-                                        <form asp-action="MuayeneTamamla" method="post" class="d-flex gap-1">
-                                            <input type="hidden" name="id" value="@item.Id" />
-                                            <input type="text" name="muayeneNotu" class="form-control form-control-sm"
-                                                   placeholder="Muayene notu..." required />
-                                            <button type="submit" class="btn btn-sm btn-outline-success">Tamamla</button>
-                                        </form>
+                                        @if (veterinerMi)
+                                        {
+                                            <form asp-action="MuayeneTamamla" method="post" class="d-flex gap-1">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="text" name="muayeneNotu" class="form-control form-control-sm"
+                                                       placeholder="Muayene notu..." required />
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Tamamla</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Hekim muayenesi bekleniyor</span>
+                                        }
                                     }
                                     else
                                     {
@@ -128,7 +177,7 @@
         </div>
     }
 
-    @if (veterinerMi)
+    @if (onayYetkisiVarMi)
     {
         <hr class="my-4" />
         <h3 class="mb-3">Kendi Evcil Hayvanlarımın Randevuları</h3>

@@ -1,0 +1,59 @@
+﻿@model VetKlinik.DTOs.AsiFormDto
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+    var hayvanlar = ViewBag.Hayvanlar as List<VetKlinik.Models.EvcilHayvan> ?? new();
+}
+
+<div class="container mt-4" style="max-width: 620px;">
+    <h2>Aşı Kaydını Düzenle</h2>
+    <hr />
+
+    <form asp-action="Edit" asp-route-id="@ViewBag.AsiId" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="EvcilHayvanId" class="form-label">Evcil Hayvan</label>
+            <select asp-for="EvcilHayvanId" class="form-select">
+                @foreach (var h in hayvanlar)
+                {
+                    <option value="@h.Id">@h.Ad (@h.Tur - @h.Irk)</option>
+                }
+            </select>
+            <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="AsiAdi" class="form-label">Aşı Adı</label>
+            <input asp-for="AsiAdi" class="form-control" />
+            <span asp-validation-for="AsiAdi" class="text-danger"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="YapildigiTarih" class="form-label">Yapıldığı Tarih</label>
+                <input asp-for="YapildigiTarih" type="date" class="form-control" />
+                <span asp-validation-for="YapildigiTarih" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="SonrakiDozTarihi" class="form-label">Bir Sonraki Doz Tarihi</label>
+                <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Notlar" class="form-label">Notlar (İsteğe Bağlı)</label>
+            <textarea asp-for="Notlar" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Notlar" class="text-danger"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">Güncelle</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri Dön</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

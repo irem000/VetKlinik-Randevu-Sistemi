@@ -47,6 +47,15 @@ namespace VetKlinik.Data
                 .WithMany()
                 .HasForeignKey(r => r.HizmetId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<VeterinerMusaitlik>()
+    .HasOne(m => m.Veteriner)
+    .WithMany()
+    .HasForeignKey(m => m.VeterinerId)
+    .OnDelete(DeleteBehavior.Cascade);
+
         }
+        public DbSet<VeterinerMusaitlik> VeterinerMusaitlikleri { get; set; }
+
     }
 }

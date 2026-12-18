@@ -61,13 +61,18 @@ namespace VetKlinik.Controllers
             ViewBag.Veterinerler = tumVeterinerler;
         }
 
-        // Hayvan sahibi kendi randevularını; veteriner hekim hem gelen randevuları hem kendi hayvanlarının randevularını görür
+        // Hayvan sahibi kendi randevularını; Admin tüm randevuları; veteriner hem gelen randevuları hem kendi hayvanlarının randevularını görür
         public async Task<IActionResult> Index()
         {
             bool veterinerMi = User.IsInRole("Veteriner");
-            ViewBag.VeterinerMi = veterinerMi;
+            bool adminMi = User.IsInRole("Admin");
+            bool onayYetkisiVarMi = veterinerMi || adminMi;
 
-            if (veterinerMi)
+            ViewBag.VeterinerMi = veterinerMi;
+            ViewBag.AdminMi = adminMi;
+            ViewBag.OnayYetkisiVarMi = onayYetkisiVarMi;
+
+            if (onayYetkisiVarMi)
             {
                 var gelenRandevular = await _randevuService.VeterinerRandevulariniGetirAsync(AktifKullaniciId);
                 ViewBag.KendiRandevularim = await _randevuService.KullaniciRandevulariniGetirAsync(AktifKullaniciId);
@@ -135,7 +140,7 @@ namespace VetKlinik.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Kullanıcı (hayvan sahibi veya kendi hayvanı için randevu alan veteriner) randevusunu silebilir
+        // Kullanıcı (hayvan sahibi veya kendi hayvanı için randevu alan personel) randevusunu silebilir
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Sil(int id)
