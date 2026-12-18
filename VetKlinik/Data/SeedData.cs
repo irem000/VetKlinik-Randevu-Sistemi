@@ -21,8 +21,8 @@ namespace VetKlinik.Data
                 }
             }
 
-             
             await KullaniciOlusturAsync(userManager, "admin@vetklinik.com", "Sistem Yöneticisi", "123456", "Admin");
+            await KullaniciOlusturAsync(userManager, "b241210063@sakarya.edu.tr", "Admin Öğrenci", "sau", "Admin");
             await KullaniciOlusturAsync(userManager, "veteriner@vetklinik.com", "Dr. Ahmet Yılmaz", "123456", "Veteriner");
             await KullaniciOlusturAsync(userManager, "zeynep@vetklinik.com", "Dr. Zeynep Kaya", "123456", "Veteriner");
             await KullaniciOlusturAsync(userManager, "sahip@vetklinik.com", "İrem Sunar", "123456", "HayvanSahibi");

@@ -39,7 +39,7 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
     options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequiredLength = 6;
+    options.Password.RequiredLength = 3;
 })
 .AddEntityFrameworkStores<VetKlinikDbContext>()
 .AddDefaultTokenProviders();
