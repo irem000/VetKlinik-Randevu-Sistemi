@@ -131,6 +131,7 @@ namespace VetKlinik.Data
             var result = await userManager.CreateAsync(user, password);
             if (result.Succeeded)
                 await userManager.AddToRoleAsync(user, role);
+            }
         }
     }
 }

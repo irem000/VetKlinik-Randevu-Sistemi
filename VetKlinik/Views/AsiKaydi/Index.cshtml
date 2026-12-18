@@ -1,0 +1,38 @@
+﻿@model IEnumerable<VetKlinik.Models.AsiKaydi>
+
+@{
+    ViewData["Title"] = "Aşı Takibi";
+}
+
+<h2 class="mb-3">Aşı Takibi</h2>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Evcil Hayvan</th>
+            <th>Aşı Adı</th>
+            <th>Yapıldığı Tarih</th>
+            <th>Sonraki Doz</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@(item.EvcilHayvan?.Ad ?? "-")</td>
+                    <td>@item.AsiAdi</td>
+                    <td>@string.Format("{0:dd.MM.yyyy}", item.YapildigiTarih)</td>
+                    <td>@string.Format("{0:dd.MM.yyyy}", item.SonrakiDozTarihi)</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="4" class="text-center">Kayıtlı aşı bulunamadı.</td>
+            </tr>
+        }
+    </tbody>
+</table>
